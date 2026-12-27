@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>StudySlot</title>
+<style>body{font-family:sans-serif;max-width:640px;margin:2rem auto;padding:0 1rem}
+input,select,button{padding:.4rem;margin:.2rem}#warn{color:#b00020}</style>
+<h1>StudySlot</h1>
+<p>Study hours in this version: 18:00–22:00 every day.</p>
+<form id="form">
+  <input id="title" placeholder="Task" required maxlength="100">
+  <input id="deadline" type="datetime-local" required>
+  <input id="hours" type="number" min="0.5" max="100" step="0.5" placeholder="Hours" required>
+  <select id="priority"><option value="1">Low</option><option value="2">Medium</option><option value="3">High</option></select>
+  <button>Add task</button>
+</form>
+<ul id="tasks"></ul>
+<button id="generate">Generate plan</button>
+<div id="warn"></div>
+<ul id="plan"></ul>
+<script>
+const $ = id => document.getElementById(id);
+const tasks = [];
+const line = (parent, text) => {
+  const li = document.createElement("li");
+  li.textContent = text;
+  $(parent).appendChild(li);
+};
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const t = {title: $("title").value, deadline: $("deadline").value,
+             hours: Number($("hours").value), priority: Number($("priority").value)};
+  tasks.push(t);
+  line("tasks", `${t.title}: ${t.hours} h, due ${t.deadline.replace("T", " ")}`);
+  e.target.reset();
+};
+$("generate").onclick = async () => {
+  $("plan").textContent = $("warn").textContent = "";
+  const res = await fetch("/api/plan", {method: "POST",
+    headers: {"Content-Type": "application/json"}, body: JSON.stringify(tasks)});
+  if (!res.ok) { $("warn").textContent = "Check the tasks: add at least one with a future deadline."; return; }
+  const data = await res.json();
+  $("warn").textContent = data.missing.map(m => `Not enough time for "${m.title}": ${m.hours} h missing.`).join(" ");
+  data.sessions.forEach(s => line("plan", `${s.start.slice(0, 16).replace("T", " ")} — ${s.title} (30 min)`));
+};
+</script>
