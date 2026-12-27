@@ -27,3 +27,7 @@ def test_overload_is_reported():
 
 def test_past_deadline_is_rejected():
     assert client.post("/api/plan", json=[task(-1, 1)]).status_code == 422
+
+def test_zero_effort_is_rejected():
+    assert client.post("/api/plan", json=[task(2, 0)]).status_code == 422
+
